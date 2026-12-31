@@ -7,6 +7,12 @@
   Version <code>0.5.0</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
 </p>
 
+<p align="center">
+  <a href="https://fluxer.gg/ATqgp30o">
+    <img src="https://img.shields.io/badge/Fluxer-Join%20Server-FF3E72?style=for-the-badge" alt="Join Fluxer">
+  </a>
+</p>
+
 ---
 
 **VItch** is a C++20 story-mode trainer for GTA VI (`VItch.asi`) with an optional Android app (`vitch-0.5.0.apk`) for controlling the mod over Wi-Fi or USB.
