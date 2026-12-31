@@ -126,6 +126,15 @@ VItch.zip
 
 ---
 
+## Custom Radio & Music
+
+You can add your own music to the in-game GTA VI radio wheel:
+1. Create a folder at `VItch\radio\` next to `VItch.asi` (or subfolders like `VItch\radio\MyStation\` for separate stations, up to 16).
+2. Drop your `.mp3`, `.wav`, `.flac`, or `.ogg` files inside.
+3. Launch the game — VItch registers them onto the radio wheel automatically, and you can also play them via the 3D boombox or control stations from the Android app.
+
+---
+
 ## Controls
 
 | Key / Combo | Action |
