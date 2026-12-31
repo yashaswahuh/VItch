@@ -4,7 +4,7 @@
 
 <p align="center">
   GTA VI story-mode trainer (<code>.asi</code>) and Android companion app.<br>
-  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
+  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="https://www.virustotal.com/gui/file/6e7ade92eff77819f01ffcd7280b9d6ded6352e89318a6ed9e8496c986ba9683?nocache=1">VirusTotal</a> · <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
