@@ -11,7 +11,7 @@
   <a href="https://github.com/yashaswahuh/VItch/releases/latest">
     <img src="https://img.shields.io/badge/Download-v0.5.1-2ea44f?style=for-the-badge&logo=github" alt="Download">
   </a>
-  <a href="https://www.virustotal.com/gui/file/6e7ade92eff77819f01ffcd7280b9d6ded6352e89318a6ed9e8496c986ba9683">
+  <a href="https://www.virustotal.com/gui/file/3ec7a40d35a6f72079bb8873dd3d0323a61531ea2c96a5ad24a7441ab4fea8af">
     <img src="https://img.shields.io/badge/VirusTotal-Scan-394EFF?style=for-the-badge&logo=virustotal" alt="VirusTotal">
   </a>
   <a href="https://fluxer.gg/ATqgp30o">
