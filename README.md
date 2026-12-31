@@ -11,6 +11,9 @@
   <a href="https://github.com/yashaswahuh/VItch/releases/latest">
     <img src="https://img.shields.io/badge/Download-v0.5.1-2ea44f?style=for-the-badge&logo=github" alt="Download">
   </a>
+  <a href="https://gta6modding.net/forum/resources/vitch.2405/">
+    <img src="https://img.shields.io/badge/GTA6Modding-Forum-8A2BE2?style=for-the-badge" alt="GTA6Modding">
+  </a>
   <a href="https://www.virustotal.com/gui/file/3ec7a40d35a6f72079bb8873dd3d0323a61531ea2c96a5ad24a7441ab4fea8af">
     <img src="https://img.shields.io/badge/VirusTotal-Scan-394EFF?style=for-the-badge&logo=virustotal" alt="VirusTotal">
   </a>
