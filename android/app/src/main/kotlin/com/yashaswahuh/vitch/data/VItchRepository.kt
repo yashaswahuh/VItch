@@ -772,7 +772,7 @@ class VItchRepository(
         sseReconnectJob?.cancel()
         _activeThread.value = null
         _snapshot.value = GameSnapshot(
-            version = "0.5.0",
+            version = "0.5.1",
             build = "Offline Preview",
             host = "Preview Mode",
             themeId = _themeOverride.value ?: 0,

@@ -864,7 +864,7 @@ private object VehicleWikiCache {
                 val conn = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 4500
                     readTimeout = 4500
-                    setRequestProperty("User-Agent", "VItchCompanion/0.5.0")
+                    setRequestProperty("User-Agent", "VItchCompanion/0.5.1")
                 }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 conn.disconnect()
@@ -888,7 +888,7 @@ private object VehicleWikiCache {
                 val conn = (URL(hit.second).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 5000
                     readTimeout = 5000
-                    setRequestProperty("User-Agent", "VItchCompanion/0.5.0")
+                    setRequestProperty("User-Agent", "VItchCompanion/0.5.1")
                 }
                 val bytes = conn.inputStream.use { it.readBytes() }
                 conn.disconnect()

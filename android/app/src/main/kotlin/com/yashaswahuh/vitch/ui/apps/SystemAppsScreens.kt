@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -534,10 +535,11 @@ fun SettingsScreen(
             // About Versions & Updates
             item { SectionLabel("ABOUT & UPDATES") }
             item {
+                val uriHandler = LocalUriHandler.current
                 SurfaceCard {
                     ActionRow("Android Companion", trailing = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     DividerLine()
-                    ActionRow("PC Trainer Mod", trailing = "v${snapshot.version.ifBlank { "0.5.0" }}")
+                    ActionRow("PC Trainer Mod", trailing = "v${snapshot.version.ifBlank { "0.5.1" }}")
                     DividerLine()
                     ActionRow(
                         title = if (updateState.available) "Install Update (${updateState.latestVersion})" else "Check for Updates",
@@ -561,6 +563,14 @@ fun SettingsScreen(
                         subtitle = "View release highlights for this version",
                         showChevron = true,
                         onClick = onOpenWhatsNew,
+                    )
+                    DividerLine()
+                    ActionRow(
+                        title = "Join Fluxer Community",
+                        subtitle = "fluxer.gg/ATqgp30o",
+                        trailing = "OPEN",
+                        trailingColor = p.accent,
+                        onClick = { uriHandler.openUri("https://fluxer.gg/ATqgp30o") },
                     )
                 }
             }

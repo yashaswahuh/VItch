@@ -20,8 +20,8 @@ android {
     applicationId = "com.yashaswahuh.vitch"
     minSdk = 26
     targetSdk = 36
-    versionCode = 11
-    versionName = "0.5.0"
+    versionCode = 12
+    versionName = "0.5.1"
   }
 
   signingConfigs {
@@ -68,7 +68,7 @@ android {
   }
 }
 
-val vitchApkName = "vitch-${android.defaultConfig.versionName ?: "0.5.0"}.apk"
+val vitchApkName = "vitch-${android.defaultConfig.versionName ?: "0.5.1"}.apk"
 val copyNamedReleaseApk by tasks.registering(Copy::class) {
   from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
   into(layout.buildDirectory.dir("outputs/apk/vitch"))

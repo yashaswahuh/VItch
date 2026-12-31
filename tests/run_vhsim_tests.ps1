@@ -29,7 +29,7 @@ function Run-VhTest([string]$Name, [string]$ArgList) {
     Write-Output "PASS [$Name]"
 }
 
-Run-VhTest "1. Load v0.5.0, brand logo, hash self-check & pauseRowAdd" '--expect "toast: VItch v0.5.0 loaded" --expect "menu: page 1 \"VItch\"" --expect "menu: item \"VItch/Open VItch (F6)\"" --expect "called pauseRowAdd" --expect-not "WARNING: hash self-check mismatch"'
+Run-VhTest "1. Load v0.5.1, brand logo, hash self-check & pauseRowAdd" '--expect "toast: VItch v0.5.1 loaded" --expect "menu: page 1 \"VItch\"" --expect "menu: item \"VItch/Open VItch (F6)\"" --expect "called pauseRowAdd" --expect-not "WARNING: hash self-check mismatch"'
 Run-VhTest "2. Open Deck + Heal + Toggle Left/Right (no bad_function_call)" '--result PLAYER_PED_ID=7 --result GET_ENTITY_MAX_HEALTH=250 --key F6 --key 0x0D --key 0x0D --key 0x28 --key 0x27 --key 0x25 --ticks 2 --expect "called inputOwnerPush" --expect "native ENTITY::SET_ENTITY_HEALTH(7, 0, 250," --expect "toast: VItch: health & stamina restored" --expect-not "recovered from exception"'
 Run-VhTest "3. Panic / Sanitize (F8) + MaxWanted restore" '--result PLAYER_PED_ID=7 --result DOES_ENTITY_EXIST=1 --key F8 --ticks 2 --expect "native ENTITY::SET_ENTITY_INVINCIBLE(7, 0, 0)" --expect "native ENTITY::SET_ENTITY_VISIBLE(7, 0, 1)" --expect "native PLAYER::SET_MAX_WANTED_LEVEL(5)" --expect "called pedBoneTransformClear" --expect "called cameraViewModeSet" --expect "called timecycleVarClear" --expect "native MISC::SET_TIME_SCALE(" --expect "toast: VItch: all cheats cleared"'
 Run-VhTest "4. Command Palette (F5), Clip & Zero Blur/Present" '--key F5 --ticks 2 --key 0x1B --ticks 2 --expect "called inputOwnerPush" --expect "called clipBegin" --expect "called getTextWidthFont" --expect "called menuRegistryVersion" --expect-not "called drawBlur" --expect-not "called presentRegister" --expect "called eventEmit"'
@@ -45,4 +45,4 @@ Run-VhTest "12. Director Pose Studio (pedBonesSet) + F8 Clear" '--result PLAYER_
 Run-VhTest "13. Native ViceHook Mod Host (Tab 8)" '--key F6 --key 0x26 --key 0x26 --key 0x0D --ticks 2 --expect "called menuRegistryVersion" --expect "called menuPageList" --expect-not "called drawBlur" --expect-not "called presentRegister"'
 Run-VhTest "14. Android Companion Pairing Code (Settings)" '--key F6 --key 0x26 --key 0x0D --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x28 --key 0x0D --key 0x28 --key 0x0D --ticks 3 --expect "toast: VItch Phone Pair Code:"'
 
-Write-Output "ALL 15 VHSIM V0.5.0 TESTS PASSED!"
+Write-Output "ALL 15 VHSIM V0.5.1 TESTS PASSED!"

@@ -4,7 +4,7 @@
 
 <p align="center">
   GTA VI story-mode trainer (<code>.asi</code>) and Android companion app.<br>
-  Version <code>0.5.0</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
+  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 ---
 
-**VItch** is a C++20 story-mode trainer for GTA VI (`VItch.asi`) with an optional Android app (`vitch-0.5.0.apk`) for controlling the mod over Wi-Fi or USB.
+**VItch** is a C++20 story-mode trainer for GTA VI (`VItch.asi`) with an optional Android app (`vitch-0.5.1.apk`) for controlling the mod over Wi-Fi or USB.
 
 - **Build compatibility:** Built to work on any GTA VI build/launcher that supports ViceHook mods. So far it has only been tested on **Tequila**, though it should work fine on other mod-capable builds too.
 - **Save-safe:** Never writes to game files. Model swaps and unsafe states automatically hold game saves (`holdGameSaves` / `holdPauseSave`) until you restore.
@@ -26,7 +26,7 @@
 
 ## Screenshots
 
-### Android App (`v0.5.0`)
+### Android App (`v0.5.1`)
 
 | Home | Map |
 | :---: | :---: |
@@ -72,7 +72,7 @@
 - Armed bodyguards (heal & rally), escort convoy, aim/nearest NPC controller.
 - ViceHook Mod Host, plugin profiler, keybind conflict checker, capability diagnostics, save backup manager & restore, `F8` reset all cheats.
 
-### Android Companion (`vitch-0.5.0.apk`)
+### Android Companion (`vitch-0.5.1.apk`)
 - **5 Tabs:** Home (quick toggles, live speed/RPM telemetry, pinned favorites), Map (interactive Leonida map, teleport, waypoint, bookmarks, nearby entity scan), Ops (vehicles, mod shop, 5-slot paint, weapons, squad, bank), World (weather, sandbox, radio, director, camera & gallery), and Phone (in-game messages, phone remote, wardrobe, body editor).
 - Connects over LAN Wi-Fi, hotspot, or USB ADB with QR / 6-digit code pairing. Supports offline preview with code `000000`.
 
@@ -113,10 +113,10 @@ VItch.zip
 1. Download **`VItch.zip`** from [Releases](https://github.com/yashaswahuh/VItch/releases).
 2. Extract it into its own folder (e.g. `Mods\VItch\`) or into your launcher's `mods\` folder.
 3. In **TEQUILA**, click **Add Folder...** and pick the folder containing `ViceHook.dll`, `VItch.asi`, and `VItch.manifest.ini`.
-4. Launch GTA VI. You should see a toast: `VItch v0.5.0 loaded (F6 Menu, F5 Search, F8 Reset)`.
+4. Launch GTA VI. You should see a toast: `VItch v0.5.1 loaded (F6 Menu, F5 Search, F8 Reset)`.
 
 ### Android Companion Setup
-1. Install **`vitch-0.5.0.apk`** from [Releases](https://github.com/yashaswahuh/VItch/releases) (Android 8.0+).
+1. Install **`vitch-0.5.1.apk`** from [Releases](https://github.com/yashaswahuh/VItch/releases) (Android 8.0+).
 2. In-game, press **`F6` → Settings & Safety → Android Phone Companion**, turn it on, and generate a pairing code.
 3. Open the app on your phone:
    - **Wi-Fi / Hotspot:** Pick your PC from the list (or type its local IP), then enter the 6-digit code or scan the QR code.
@@ -181,7 +181,7 @@ cmake --build build --config Release
 .\scripts\package.ps1 -SkipMirror
 ```
 
-### Android (`vitch-0.5.0.apk`)
+### Android (`vitch-0.5.1.apk`)
 Requires JDK 21 and Android SDK (API 36).
 ```bash
 cd android

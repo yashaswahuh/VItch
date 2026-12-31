@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(VItch VERSION 0.5.0 LANGUAGES CXX)
+project(VItch VERSION 0.5.1 LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "VItch requires 64-bit Windows (x64)")

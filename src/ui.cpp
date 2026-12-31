@@ -11,6 +11,7 @@
 #include <cstring>
 #include <mutex>
 
+#include <shellapi.h>
 #include <xinput.h>
 
 #include "bridge.hpp"
@@ -2835,6 +2836,12 @@ std::vector<DeckRow> BuildTabRows(VItchState& st) {
                           st.showWhatsNewCard = !st.showWhatsNewCard;
                           InvalidateDeck();
                       });
+            addAction("Join Fluxer Community",
+                      "Opens https://fluxer.gg/ATqgp30o in your browser",
+                      [&] {
+                          ShellExecuteW(nullptr, L"open", L"https://fluxer.gg/ATqgp30o",
+                                        nullptr, nullptr, SW_SHOWNORMAL);
+                      });
             addChoice("Save Guard", "Blocks saving while save-unsafe toggles are active",
                       SaveGuardModeName(st.saveGuardMode),
                       [&] {
@@ -4276,11 +4283,9 @@ void DrawWhatsNewCard(const VItchState& st, const ThemeColors& th) {
     y += 0.013f;
 
     static constexpr const char* kNotes[] = {
-        "+ In-app update checker & auto-updater",
-        "+ Rolling mod logs & crash RVA reports",
-        "+ TEQUILA mod source & catalog support",
-        "+ Android Companion v0.5.0 sync & updates",
-        "+ Non-invasive first-launch release notes",
+        "+ Fixed Android map search crash",
+        "+ Added Fluxer community link (fluxer.gg/ATqgp30o)",
+        "+ PC Trainer & Android Companion v0.5.1 sync",
     };
     for (const char* line : kNotes) {
         drawTextFont(line, cx + padX, y, 0.0115f, th.textPrimary, 0, 0);

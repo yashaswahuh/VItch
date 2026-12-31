@@ -445,7 +445,7 @@ data class SquadState(
 
 @Serializable
 data class GameSnapshot(
-    val version: String = "0.5.0",
+    val version: String = "0.5.1",
     val build: String = "GTA VI",
     val host: String = "",
     val themeId: Int = 0,

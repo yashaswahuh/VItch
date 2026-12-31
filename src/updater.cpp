@@ -20,7 +20,7 @@ namespace {
 
 constexpr wchar_t kRepoHost[] = L"api.github.com";
 constexpr wchar_t kRepoPath[] = L"/repos/yashaswahuh/VItch/releases/latest";
-constexpr wchar_t kUserAgent[] = L"VItch-Updater/" L"0.5.0";
+constexpr wchar_t kUserAgent[] = L"VItch-Updater/" L"0.5.1";
 
 std::atomic<bool> g_checkInFlight{false};
 std::atomic<bool> g_installInFlight{false};

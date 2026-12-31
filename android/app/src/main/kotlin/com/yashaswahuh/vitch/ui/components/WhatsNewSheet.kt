@@ -29,10 +29,9 @@ import com.yashaswahuh.vitch.BuildConfig
 import com.yashaswahuh.vitch.ui.theme.LocalVItchPalette
 
 private val kWhatsNewItems = listOf(
-    "In-app update checker & one-tap APK installer in Settings",
-    "PC mod auto-updater + TEQUILA mod source support",
-    "Rolling mod logs & crash diagnostics on PC",
-    "Non-invasive What's New card after every update",
+    "Fixed crash when searching locations on the Map tab",
+    "Added Fluxer community invite link in Settings",
+    "Synced PC Trainer & Android Companion to v0.5.1",
 )
 
 @Composable
