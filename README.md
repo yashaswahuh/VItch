@@ -22,9 +22,13 @@
 
 ### Android App (`v0.5.0`)
 
-| Home | Map | Ops | World |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/android_home.png" alt="Home" width="210"> | <img src="assets/screenshots/android_map.png" alt="Map" width="210"> | <img src="assets/screenshots/android_ops.png" alt="Ops" width="210"> | <img src="assets/screenshots/android_world.png" alt="World" width="210"> |
+| Home | Map |
+| :---: | :---: |
+| <img src="assets/screenshots/android_home.png" alt="Home" width="280"> | <img src="assets/screenshots/android_map.png" alt="Map" width="280"> |
+
+| Ops | World |
+| :---: | :---: |
+| <img src="assets/screenshots/android_ops.png" alt="Ops" width="280"> | <img src="assets/screenshots/android_world.png" alt="World" width="280"> |
 
 ### In-Game Menu (`VItch.asi`)
 *In-game screenshots coming soon.*
