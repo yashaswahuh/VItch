@@ -1,0 +1,37 @@
+# Build & release outputs
+build/
+dist/
+out/
+*.map
+*.pdb
+*.obj
+*.exp
+*.ilk
+*.log
+VItch.ini
+
+# Third-party binary SDK & archives (downloaded automatically in CI)
+third_party/
+
+# Internal / unnecessary Markdown docs (keep only README.md)
+*.md
+!README.md
+
+# Android local config, build outputs & signing secrets
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
+
+# Agent & IDE noise
+.antigravityignore
+.vs/
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

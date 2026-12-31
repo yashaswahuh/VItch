@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leonida GPS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body, #map { width: 100%; height: 100%; overflow: hidden; background: #0B1220; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo { display: none !important; }
+    .player-marker {
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .player-pulse {
+      position: absolute; width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(255, 77, 141, 0.28);
+      animation: pulse 1.8s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .wp-marker {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #A855F7; border: 3px solid #FFFFFF;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.85);
+      pointer-events: none;
+    }
+    .tap-marker {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2.5px solid #FFA959;
+      background: rgba(255, 169, 89, 0.24);
+      box-shadow: 0 0 12px rgba(255, 169, 89, 0.75);
+      pointer-events: none;
+    }
+    .region-label {
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      text-align: center;
+      letter-spacing: 0.06em;
+      color: #F8FAFC;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+      transition: opacity 0.16s ease;
+    }
+    .region-label.day {
+      color: #FFFFFF;
+      text-shadow: 0 1px 3px rgba(6, 16, 30, 0.96), 0 0 6px rgba(6, 16, 30, 0.88);
+    }
+    .region-label.major {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+    }
+    .region-label.regional {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #E2E8F0;
+    }
+    .region-label.local {
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(241, 245, 249, 0.92);
+      letter-spacing: 0.03em;
+    }
+    .poi-name-pill {
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #F8FAFC;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,1);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .poi-name-pill.done {
+      opacity: 0.35;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    (function () {
+      function loadScript(urls) {
+        return new Promise(function (resolve, reject) {
+          var idx = 0;
+          function next() {
+            if (idx >= urls.length) {
+              reject(new Error("Failed to load " + urls[0]));
+              return;
+            }
+            var s = document.createElement("script");
+            s.src = urls[idx++];
+            s.onload = resolve;
+            s.onerror = next;
+            document.head.appendChild(s);
+          }
+          next();
+        });
+      }
+
+      async function ensureEngines() {
+        if (typeof window.maplibregl === "undefined") {
+          await loadScript([
+            "https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js",
+            "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+          ]);
+        }
+        if (typeof window.pmtiles === "undefined") {
+          await loadScript([
+            "https://cdn.jsdelivr.net/npm/pmtiles@3.2.0/dist/pmtiles.js",
+            "https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js"
+          ]);
+        }
+      }
+
+      // Exact verified GTA VI <-> Web Mercator tile projection (matches GTAVIMap constants)
+      const PROJ = {
+        baseZoom: 8,
+        originX: 127,
+        originY: 127,
+        left: -15872,
+        top: 13312,
+        size: 24576
+      };
+      const BOUNDS = [-1.40625, 0.0, 0.0, 1.4061088354351563];
+      const DEFAULT_CENTER = [-0.555, 0.615]; // Vice City center
+      const DATA_BASE = "https://jeanropke.github.io/GTAVIMap/";
+      const ICON_BASE = DATA_BASE + "images/icons/";
+
+      let dayArchive = "https://map-tiles.b-cdn.net/assets/gtavi/day_v4.pmtiles";
+      let nightArchive = "https://map-tiles.b-cdn.net/assets/gtavi/night_v4.pmtiles";
+      let currentMode = "night";
+      let map = null;
+      let styleReady = false;
+
+      let playerMarker = null;
+      let playerArrowEl = null;
+      let wpMarker = null;
+      let tapMarker = null;
+      let followPlayer = false;
+      let lastPlayer = { x: 0, y: 0, valid: false };
+      let lastLiveArgs = null;
+
+      // Layer toggles (all Full Atlas categories directly inside Live Map)
+      let layers = {
+        labels: true,
+        shops: true,
+        robberies: true,
+        activities: false,
+        collectibles: false,
+        vehicles: false,
+        landmarks: true
+      };
+
+      let enLocale = {};
+      let regionItems = [];
+      let regionMarkers = [];
+      let poiLabelMarkers = [];
+      let poiLabelTimer = null;
+
+      let bucketFeatures = {
+        shops: [],
+        robberies: [],
+        activities: [],
+        collectibles: [],
+        vehicles: []
+      };
+      let landmarkFeatures = [];
+      let bookmarkFeatures = [];
+      let radarFeatures = [];
+      let completedSet = new Set();
+      function makeMarkKey(name, gx, gy) {
+        return String(name || "").trim().toLowerCase() + "|" + Math.round(gx) + "|" + Math.round(gy);
+      }
+
+      // Lazy-load heavy optional buckets only when user toggles them ON
+      let loadedDatasets = new Set();
+      let allDatasetsList = [];
+
+      function notifyError(msg) {
+        if (window.AndroidBridge && window.AndroidBridge.onMapError) {
+          window.AndroidBridge.onMapError(String(msg || "Map failed to load"));
+        }
+      }
+
+      function notifyReady() {
+        if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
+          window.AndroidBridge.onMapReady();
+        }
+      }
+
+      function notifyFollowChanged(on) {
+        if (window.AndroidBridge && window.AndroidBridge.onFollowChanged) {
+          window.AndroidBridge.onFollowChanged(!!on);
+        }
+      }
+
+      function notifyTap(gx, gy, gz, name, category, desc, bmIdx) {
+        if (window.AndroidBridge && window.AndroidBridge.onMapTap) {
+          window.AndroidBridge.onMapTap(
+            gx, gy, gz,
+            name || "",
+            category || "",
+            desc || "",
+            typeof bmIdx === "number" ? bmIdx : -1
+          );
+        }
+      }
+
+      function notifyPlacesLoaded() {
+        if (!window.AndroidBridge || !window.AndroidBridge.onPlacesLoaded) return;
+        const list = [];
+        const pushBucket = (arr, isRobbery) => {
+          for (const f of arr) {
+            const p = f.properties;
+            if (!p || !p.name) continue;
+            list.push({
+              n: p.name,
+              c: p.category || "",
+              d: p.desc || "",
+              x: Math.round(p.gx * 10) / 10,
+              y: Math.round(p.gy * 10) / 10,
+              z: Math.round((p.gz || 20) * 10) / 10,
+              r: isRobbery ? 1 : 0
+            });
+          }
+        };
+        pushBucket(bucketFeatures.robberies, true);
+        pushBucket(bucketFeatures.shops, false);
+        try {
+          window.AndroidBridge.onPlacesLoaded(JSON.stringify(list));
+        } catch (_) {}
+      }
+
+      function gameToLngLat(gx, gy) {
+        const n = 256;
+        const r = (PROJ.originX + (gx - PROJ.left) / PROJ.size) / n;
+        const i = (PROJ.originY + (PROJ.top - gy) / PROJ.size) / n;
+        const lng = r * 360 - 180;
+        const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * i))) * 180 / Math.PI;
+        return [
+          Math.max(BOUNDS[0], Math.min(BOUNDS[2], lng)),
+          Math.max(BOUNDS[1], Math.min(BOUNDS[3], lat))
+        ];
+      }
+
+      function lngLatToGame(lng, lat) {
+        const n = 256;
+        const r = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+        const gx = PROJ.left + (((lng + 180) / 360) * n - PROJ.originX) * PROJ.size;
+        const gy = PROJ.top - (r * n - PROJ.originY) * PROJ.size;
+        return [gx, gy];
+      }
+
+      function stripHtml(s) {
+        return String(s || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      }
+
+      function prettifyKey(k) {
+        return String(k || "")
+          .replace(/^native_/, "")
+          .replace(/^(region|classified|world|operation)_/, "")
+          .replace(/_blip$/, "")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase())
+          .trim();
+      }
+
+      function resolveCategoryLabel(g) {
+        const k = g.key || "";
+        return enLocale["ui.menu." + k]
+          || enLocale["base." + k + ".name"]
+          || prettifyKey(k)
+          || "Location";
+      }
+
+      function resolveRealName(m, g) {
+        if (m.key) {
+          const exact = enLocale["base." + m.key + ".name"];
+          if (exact && String(exact).trim()) return stripHtml(exact);
+        }
+        if (m.nameI18nKey) {
+          const k = m.nameI18nKey;
+          const exact = enLocale["base." + k + ".name"] || enLocale[k];
+          if (exact && String(exact).trim()) return stripHtml(exact);
+        }
+        if (m.title && String(m.title).trim()) return stripHtml(m.title);
+        if (m.name && String(m.name).trim()) return stripHtml(m.name);
+        return resolveCategoryLabel(g);
+      }
+
+      function resolveDesc(m, g) {
+        if (m.key && enLocale["base." + m.key + ".desc"]) {
+          return stripHtml(enLocale["base." + m.key + ".desc"]);
+        }
+        if (m.descriptionI18nKey) {
+          const k = m.descriptionI18nKey;
+          const d = enLocale["base." + k] || enLocale["ui." + k] || enLocale[k];
+          if (d) return stripHtml(d);
+        }
+        if (g.key && enLocale["base." + g.key + ".desc"]) {
+          return stripHtml(enLocale["base." + g.key + ".desc"]);
+        }
+        return "";
+      }
+
+      function classifyBucket(g, datasetId) {
+        const grp = (g.group || "").toLowerCase();
+        const key = (g.key || "").toLowerCase();
+        if (grp === "robberies" || grp === "illegal_operations" ||
+            key.indexOf("robbery") !== -1 || key.indexOf("bank") !== -1 ||
+            key.indexOf("jewelry") !== -1 || key.indexOf("pawn") !== -1 ||
+            key.indexOf("payday") !== -1 || key.indexOf("liquor") !== -1 ||
+            key.indexOf("convenience") !== -1 || key.indexOf("atm_towable") !== -1 ||
+            key.indexOf("criminal") !== -1 || key.indexOf("keypad") !== -1 ||
+            key.indexOf("smash_and_grab") !== -1 || key.indexOf("hold_up") !== -1 ||
+            key.indexOf("armored_truck") !== -1 || key.indexOf("atm_theft") !== -1) {
+          return "robberies";
+        }
+        if (grp === "vehicles" || datasetId.indexOf("vehicle") !== -1 || datasetId.indexOf("excavator") !== -1) {
+          if (key === "native_mod_shops" || key === "native_pay_n_spray" ||
+              key === "garages" || key === "purchasable_garages" ||
+              key === "gas_stations" || key === "native_region_car_washes") {
+            return "shops";
+          }
+          return "vehicles";
+        }
+        if (g.collectible || grp === "collectibles" || grp === "treasures" ||
+            key.indexOf("yellow_loot") !== -1 || datasetId.indexOf("yellow-loot") !== -1 ||
+            datasetId.indexOf("collectible") !== -1 || datasetId.indexOf("doubloon") !== -1 ||
+            datasetId.indexOf("flamingo") !== -1 || datasetId.indexOf("mural") !== -1 ||
+            datasetId.indexOf("watch") !== -1 || datasetId.indexOf("relic") !== -1 ||
+            datasetId.indexOf("bottle") !== -1 || datasetId.indexOf("magazine") !== -1 ||
+            datasetId.indexOf("book-swap") !== -1 || datasetId.indexOf("easter-egg") !== -1 ||
+            datasetId.indexOf("scoop") !== -1 || datasetId.indexOf("scanning") !== -1 ||
+            datasetId.indexOf("unique-weapon") !== -1) {
+          return "collectibles";
+        }
+        if (grp === "random_encounters" || grp === "activities" || grp === "sports" ||
+            grp === "stunts" || grp === "races" || grp === "challenges" ||
+            datasetId.indexOf("encounter") !== -1 || datasetId.indexOf("stunt") !== -1 ||
+            datasetId.indexOf("jump") !== -1 || datasetId.indexOf("race") !== -1 ||
+            datasetId.indexOf("racing") !== -1 || datasetId.indexOf("golf") !== -1 ||
+            datasetId.indexOf("fishing") !== -1 || datasetId.indexOf("activit") !== -1 ||
+            datasetId.indexOf("exploration") !== -1) {
+          return "activities";
+        }
+        return "shops";
+      }
+
+      // Fast Hi-DPI (64x64 @ pixelRatio 2) official GTA VI blip loader (pure Full Atlas look, no fake rings)
+      const imageCache = new Map();
+      const pendingIconLoads = new Set();
+
+      function loadImage(url) {
+        if (imageCache.has(url)) return imageCache.get(url);
+        const p = new Promise(function (resolve) {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { resolve(null); };
+          img.src = url;
+        });
+        imageCache.set(url, p);
+        return p;
+      }
+
+      function composeIcon(fgImg, colorHex) {
+        const sz = 64;
+        const c = document.createElement("canvas");
+        c.width = sz;
+        c.height = sz;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+
+        if (fgImg) {
+          const pad = 6;
+          if (colorHex) {
+            const tc = document.createElement("canvas");
+            tc.width = sz;
+            tc.height = sz;
+            const tctx = tc.getContext("2d");
+            tctx.drawImage(fgImg, pad, pad, sz - pad * 2, sz - pad * 2);
+            tctx.globalCompositeOperation = "source-atop";
+            tctx.fillStyle = colorHex;
+            tctx.fillRect(0, 0, sz, sz);
+            ctx.shadowColor = "rgba(0,0,0,0.82)";
+            ctx.shadowBlur = 3;
+            ctx.drawImage(tc, 0, 0);
+          } else {
+            ctx.shadowColor = "rgba(0,0,0,0.82)";
+            ctx.shadowBlur = 3;
+            ctx.drawImage(fgImg, pad, pad, sz - pad * 2, sz - pad * 2);
+          }
+        }
+        return ctx.getImageData(0, 0, sz, sz);
+      }
+
+      async function ensureIconRegistered(iconName, colorHex) {
+        if (!map || !iconName) return;
+        const cTag = colorHex ? ("_" + String(colorHex).replace(/[^a-zA-Z0-9]/g, "")) : "";
+        const mapId = "ico_" + iconName + cTag;
+        if (map.hasImage(mapId) || pendingIconLoads.has(mapId)) return;
+        pendingIconLoads.add(mapId);
+        try {
+          const fgImg = await loadImage(ICON_BASE + iconName + ".png");
+          if (fgImg && map && !map.hasImage(mapId)) {
+            const imgData = composeIcon(fgImg, colorHex || null);
+            map.addImage(mapId, imgData, { pixelRatio: 2 });
+          }
+        } finally {
+          pendingIconLoads.delete(mapId);
+        }
+      }
+
+      async function registerBaseIcons() {
+        await Promise.all([
+          ensureIconRegistered("landmarks", false),
+          ensureIconRegistered("radar_poi", false)
+        ]);
+      }
+
+      function buildStyle(mode) {
+        const url = mode === "day" ? dayArchive : nightArchive;
+        const bg = mode === "day" ? "#5BA4CF" : "#0A1220";
+        return {
+          version: 8,
+          sources: {
+            "leonida-tiles": {
+              type: "raster",
+              url: "pmtiles://" + url,
+              tileSize: 256,
+              minzoom: 8,
+              maxzoom: 16,
+              bounds: BOUNDS
+            },
+            "route-line": {
+              type: "geojson",
+              data: { type: "FeatureCollection", features: [] }
+            },
+            "shops": { type: "geojson", data: { type: "FeatureCollection", features: bucketFeatures.shops } },
+            "robberies": { type: "geojson", data: { type: "FeatureCollection", features: bucketFeatures.robberies } },
+            "activities": { type: "geojson", data: { type: "FeatureCollection", features: bucketFeatures.activities } },
+            "collectibles": { type: "geojson", data: { type: "FeatureCollection", features: bucketFeatures.collectibles } },
+            "vehicles": { type: "geojson", data: { type: "FeatureCollection", features: bucketFeatures.vehicles } },
+            "landmarks": { type: "geojson", data: { type: "FeatureCollection", features: landmarkFeatures } },
+            "bookmarks": { type: "geojson", data: { type: "FeatureCollection", features: bookmarkFeatures } },
+            "radar": { type: "geojson", data: { type: "FeatureCollection", features: radarFeatures } }
+          },
+          layers: [
+            { id: "bg", type: "background", paint: { "background-color": bg } },
+            {
+              id: "leonida-raster",
+              type: "raster",
+              source: "leonida-tiles",
+              paint: {
+                "raster-resampling": "linear",
+                "raster-contrast": 0.08,
+                "raster-saturation": 0.06,
+                "raster-fade-duration": 120
+              }
+            },
+            {
+              id: "route-line-layer",
+              type: "line",
+              source: "route-line",
+              paint: {
+                "line-color": "#C084FC",
+                "line-width": 3,
+                "line-dasharray": [3, 2],
+                "line-opacity": 0.92
+              }
+            },
+            {
+              id: "vehicles-layer",
+              type: "symbol",
+              source: "vehicles",
+              minzoom: 10.0,
+              layout: {
+                "icon-image": ["get", "icon"],
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 10.0, 0.56, 14.0, 0.90],
+                "icon-allow-overlap": false,
+                "visibility": layers.vehicles ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "collectibles-layer",
+              type: "symbol",
+              source: "collectibles",
+              minzoom: 10.0,
+              layout: {
+                "icon-image": ["get", "icon"],
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 10.0, 0.56, 14.0, 0.90],
+                "icon-allow-overlap": false,
+                "visibility": layers.collectibles ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "activities-layer",
+              type: "symbol",
+              source: "activities",
+              minzoom: 10.0,
+              layout: {
+                "icon-image": ["get", "icon"],
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 10.0, 0.58, 14.0, 0.92],
+                "icon-allow-overlap": false,
+                "visibility": layers.activities ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "landmarks-layer",
+              type: "symbol",
+              source: "landmarks",
+              minzoom: 10.2,
+              layout: {
+                "icon-image": "ico_landmarks",
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 10.2, 0.58, 14.0, 0.88],
+                "icon-allow-overlap": false,
+                "visibility": layers.landmarks ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "shops-layer",
+              type: "symbol",
+              source: "shops",
+              minzoom: 9.8,
+              layout: {
+                "icon-image": ["get", "icon"],
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 9.8, 0.62, 14.0, 0.96],
+                "icon-allow-overlap": false,
+                "visibility": layers.shops ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "robberies-layer",
+              type: "symbol",
+              source: "robberies",
+              minzoom: 9.5,
+              layout: {
+                "icon-image": ["get", "icon"],
+                "icon-size": ["interpolate", ["linear"], ["zoom"], 9.5, 0.66, 14.0, 1.02],
+                "icon-allow-overlap": false,
+                "visibility": layers.robberies ? "visible" : "none"
+              },
+              paint: { "icon-opacity": ["case", ["==", ["get", "done"], 1], 0.28, 1.0] }
+            },
+            {
+              id: "bookmarks-layer",
+              type: "symbol",
+              source: "bookmarks",
+              layout: {
+                "icon-image": "ico_radar_poi",
+                "icon-size": 1.05,
+                "icon-allow-overlap": true
+              }
+            },
+            {
+              id: "radar-layer",
+              type: "circle",
+              source: "radar",
+              paint: {
+                "circle-radius": ["match", ["get", "kind"], "veh", 6.5, 4.5],
+                "circle-color": ["match", ["get", "kind"], "veh", "#38BDF8", "#FB923C"],
+                "circle-stroke-width": 1.6,
+                "circle-stroke-color": "#0A0F1A",
+                "circle-opacity": 0.92
+              }
+            }
+          ]
+        };
+      }
+
+      function updateRegionLabelVisibility() {
+        if (!map) return;
+        const z = map.getZoom();
+        for (const item of regionMarkers) {
+          const visible = layers.labels && z >= item.minZ && z <= item.maxZ;
+          item.el.style.display = visible ? "block" : "none";
+          item.el.classList.toggle("day", currentMode === "day");
+        }
+      }
+
+      // Render crisp street-level real in-game names under visible icons when zoomed in >= 13.6
+      function schedulePoiNameLabels() {
+        if (poiLabelTimer) clearTimeout(poiLabelTimer);
+        poiLabelTimer = setTimeout(updatePoiNameLabels, 90);
+      }
+
+      function updatePoiNameLabels() {
+        for (const m of poiLabelMarkers) m.remove();
+        poiLabelMarkers = [];
+        if (!map || !styleReady || !layers.labels || map.getZoom() < 13.6) return;
+
+        const queryLayers = ["bookmarks-layer", "robberies-layer", "shops-layer", "activities-layer", "collectibles-layer", "vehicles-layer", "landmarks-layer"]
+          .filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+        if (queryLayers.length === 0) return;
+
+        const feats = map.queryRenderedFeatures({ layers: queryLayers });
+        const seen = new Set();
+        for (const f of feats) {
+          if (poiLabelMarkers.length >= 24) break;
+          const p = f.properties || {};
+          if (!p.name) continue;
+          const key = p.name + "|" + Math.round(p.gx / 15) + ":" + Math.round(p.gy / 15);
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          const el = document.createElement("div");
+          el.className = "poi-name-pill" + (p.done === 1 ? " done" : "");
+          el.textContent = p.name;
+          const mk = new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 18] })
+            .setLngLat(f.geometry.coordinates)
+            .addTo(map);
+          poiLabelMarkers.push(mk);
+        }
+      }
+
+      function rebuildRegionLabels() {
+        for (const m of regionMarkers) m.marker.remove();
+        regionMarkers = [];
+        if (!map) return;
+        for (const r of regionItems) {
+          const el = document.createElement("div");
+          const imp = r.importance === "major" ? "major" : (r.importance === "regional" ? "regional" : "local");
+          el.className = "region-label " + imp + (currentMode === "day" ? " day" : "");
+          el.textContent = r.title;
+          const minZ = typeof r.minZoom === "number" ? r.minZoom : (imp === "major" ? 8 : (imp === "regional" ? 9 : 11.2));
+          const maxZ = typeof r.maxZoom === "number" ? r.maxZoom : 16;
+          const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+            .setLngLat(gameToLngLat(r.x, r.y))
+            .addTo(map);
+          regionMarkers.push({ marker, el, minZ, maxZ });
+        }
+        updateRegionLabelVisibility();
+      }
+
+      function syncGeoJsonSource(id, features) {
+        if (!map || !styleReady) return;
+        const src = map.getSource(id);
+        if (src) src.setData({ type: "FeatureCollection", features: features });
+      }
+
+      function syncAllSources() {
+        syncGeoJsonSource("shops", bucketFeatures.shops);
+        syncGeoJsonSource("robberies", bucketFeatures.robberies);
+        syncGeoJsonSource("activities", bucketFeatures.activities);
+        syncGeoJsonSource("collectibles", bucketFeatures.collectibles);
+        syncGeoJsonSource("vehicles", bucketFeatures.vehicles);
+        syncGeoJsonSource("landmarks", landmarkFeatures);
+        syncGeoJsonSource("bookmarks", bookmarkFeatures);
+        syncGeoJsonSource("radar", radarFeatures);
+      }
+
+      async function ingestDataset(ds) {
+        if (!ds || !ds.path || loadedDatasets.has(ds.path)) return;
+        loadedDatasets.add(ds.path);
+        try {
+          const res = await fetch(DATA_BASE + ds.path);
+          if (!res.ok) return;
+          const groups = await res.json();
+          if (!Array.isArray(groups)) return;
+
+          const iconJobs = new Map();
+          const touchedBuckets = new Set();
+
+          for (const g of groups) {
+            if (!g || !Array.isArray(g.markers) || g.markers.length === 0) continue;
+            const bucket = classifyBucket(g, ds.id || "");
+            const isRobbery = bucket === "robberies";
+            const catLabel = resolveCategoryLabel(g);
+            const defaultIcon = g.icon || (isRobbery ? "banks_blip" : "radar_poi");
+
+            const seen = new Set();
+            for (const m of g.markers) {
+              if (typeof m.x !== "number" || typeof m.y !== "number") continue;
+              const mx = (m.mapAnchor && typeof m.mapAnchor.x === "number") ? m.mapAnchor.x : m.x;
+              const my = (m.mapAnchor && typeof m.mapAnchor.y === "number") ? m.mapAnchor.y : m.y;
+              const dedup = Math.round(mx / 8) + ":" + Math.round(my / 8) + ":" + (m.key || "");
+              if (seen.has(dedup)) continue;
+              seen.add(dedup);
+
+              const rawIcon = m.icon || defaultIcon;
+              const rawColor = (typeof m.color === "string" && m.color.startsWith("#"))
+                ? m.color
+                : ((typeof g.color === "string" && g.color.startsWith("#")) ? g.color : null);
+              const cTag = rawColor ? ("_" + rawColor.replace(/[^a-zA-Z0-9]/g, "")) : "";
+              const mapIconId = "ico_" + rawIcon + cTag;
+              if (!iconJobs.has(mapIconId)) iconJobs.set(mapIconId, [rawIcon, rawColor]);
+
+              const realName = resolveRealName(m, g);
+              const desc = resolveDesc(m, g);
+              const mk = makeMarkKey(realName, m.x, m.y);
+
+              bucketFeatures[bucket].push({
+                type: "Feature",
+                geometry: { type: "Point", coordinates: gameToLngLat(mx, my) },
+                properties: {
+                  name: realName,
+                  category: catLabel,
+                  desc: desc,
+                  icon: mapIconId,
+                  gx: m.x,
+                  gy: m.y,
+                  gz: typeof m.z === "number" ? m.z : 20,
+                  bmIdx: -1,
+                  markKey: mk,
+                  done: completedSet.has(mk) ? 1 : 0
+                }
+              });
+              touchedBuckets.add(bucket);
+            }
+          }
+
+          await Promise.all(Array.from(iconJobs.values()).map(([ico, col]) => ensureIconRegistered(ico, col)));
+          for (const b of touchedBuckets) {
+            syncGeoJsonSource(b, bucketFeatures[b]);
+          }
+        } catch (_) {}
+      }
+
+      function datasetTargetBucketHint(dsId) {
+        if (dsId.indexOf("yellow-loot") !== -1) return "collectibles";
+        if (dsId.indexOf("jewelry") !== -1 || dsId.indexOf("criminal") !== -1 ||
+            dsId.indexOf("operation") !== -1 || dsId.indexOf("keypad") !== -1) return "robberies";
+        if (dsId.indexOf("establishments") !== -1 || dsId.indexOf("vehicle-services") !== -1 ||
+            dsId.indexOf("transport-garages") !== -1 || dsId.indexOf("gas-stations") !== -1 ||
+            dsId.indexOf("shop-regions") !== -1 || dsId.indexOf("cafes-convenience") !== -1 ||
+            dsId.indexOf("food-regions") !== -1 || dsId.indexOf("style-regions") !== -1 ||
+            dsId.indexOf("thrift-regions") !== -1 || dsId.indexOf("shop-name-fallbacks") !== -1 ||
+            dsId.indexOf("story-venues") !== -1 || dsId.indexOf("charger") !== -1) return "shops";
+        if (dsId.indexOf("world-activities") !== -1 || dsId.indexOf("random-encounters") !== -1 ||
+            dsId.indexOf("stunt") !== -1 || dsId.indexOf("jump") !== -1 ||
+            dsId.indexOf("race") !== -1 || dsId.indexOf("racing") !== -1 ||
+            dsId.indexOf("golf") !== -1 || dsId.indexOf("fishing") !== -1 ||
+            dsId.indexOf("exploration") !== -1) return "activities";
+        if (dsId.indexOf("vehicle") !== -1 || dsId.indexOf("excavator") !== -1) return "vehicles";
+        return "collectibles";
+      }
+
+      async function loadBucketDatasets(bucket) {
+        const targets = allDatasetsList.filter((ds) => !loadedDatasets.has(ds.path) && datasetTargetBucketHint(ds.id || "") === bucket);
+        if (targets.length === 0) return;
+        await Promise.all(targets.map(ingestDataset));
+        schedulePoiNameLabels();
+      }
+
+      async function fetchJsonCached(cacheKey, url) {
+        try {
+          const raw = localStorage.getItem(cacheKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.ts && (Date.now() - parsed.ts < 86400000) && parsed.data) {
+              return parsed.data;
+            }
+          }
+        } catch (_) {}
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: data })); } catch (_) {}
+            return data;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      async function loadLeonidaOverlayData() {
+        // 1. Load official English in-game names + regions + datasets manifest (cached in localStorage for instant reopen)
+        await Promise.all([
+          (async () => {
+            const d = await fetchJsonCached("vitch_map_en_v1", DATA_BASE + "locales/en.json");
+            if (d) enLocale = d;
+          })(),
+          (async () => {
+            const groups = await fetchJsonCached("vitch_map_regions_v1", DATA_BASE + "data/gtavi/regions.json");
+            if (Array.isArray(groups)) {
+              const items = [];
+              for (const g of groups) {
+                for (const m of (g.markers || [])) {
+                  if (typeof m.x === "number" && typeof m.y === "number" && m.title) {
+                    items.push(m);
+                  }
+                }
+              }
+              regionItems = items;
+              rebuildRegionLabels();
+            }
+          })(),
+          (async () => {
+            try {
+              const d = await fetchJsonCached("vitch_map_datasets_v1", DATA_BASE + "data/datasets.json");
+              const dRes = d ? { ok: true, json: async () => d } : await fetch(DATA_BASE + "data/datasets.json");
+              if (dRes.ok) {
+                const json = await dRes.json();
+                allDatasetsList = Array.isArray(json.datasets) ? json.datasets : [];
+              }
+            } catch (_) {}
+          })()
+        ]);
+
+        // 2. Load Shops + Robberies (plus world-activities which contains towable ATMs!) immediately
+        const coreIds = new Set([
+          "native-establishments",
+          "native-vehicle-services",
+          "native-transport-garages",
+          "native-gas-stations",
+          "native-shop-regions",
+          "native-cafes-convenience",
+          "native-jewelry-stores",
+          "native-criminal-compounds",
+          "native-operation-regions",
+          "keypad-doors",
+          "native-yellow-loot-boxes",
+          "native-world-activities",
+          "native-food-regions",
+          "native-style-regions",
+          "native-thrift-regions",
+          "native-shop-name-fallbacks",
+          "native-story-venues"
+        ]);
+        const coreDatasets = allDatasetsList.filter((d) => coreIds.has(d.id));
+        await Promise.all(coreDatasets.map(ingestDataset));
+        notifyPlacesLoaded();
+        schedulePoiNameLabels();
+      }
+
+      async function resolveLatestTiles() {
+        try {
+          const res = await fetch(DATA_BASE + "data/tile-versions.json", { cache: "no-store" });
+          if (res.ok) {
+            const json = await res.json();
+            const latest = json && json.versions && json.versions[json.latest];
+            if (latest && latest.day && latest.night) {
+              dayArchive = latest.day;
+              nightArchive = latest.night;
+            }
+          }
+        } catch (_) {}
+      }
+
+      function placeTapMarker(lngLat) {
+        if (!map) return;
+        if (!tapMarker) {
+          const el = document.createElement("div");
+          el.className = "tap-marker";
+          tapMarker = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
+        } else {
+          tapMarker.setLngLat(lngLat);
+        }
+      }
+
+      async function boot() {
+        try {
+          await ensureEngines();
+        } catch (err) {
+          notifyError("Offline or map engine unavailable");
+          return;
+        }
+        if (typeof maplibregl === "undefined" || typeof pmtiles === "undefined") {
+          notifyError("Offline or map engine unavailable");
+          return;
+        }
+        await resolveLatestTiles();
+        const protocol = new pmtiles.Protocol();
+        maplibregl.addProtocol("pmtiles", protocol.tile);
+
+        map = new maplibregl.Map({
+          container: "map",
+          style: buildStyle(currentMode),
+          center: DEFAULT_CENTER,
+          zoom: 11.4,
+          minZoom: 8.5,
+          maxZoom: 17,
+          pixelRatio: Math.min(window.devicePixelRatio || 2, 3),
+          maxBounds: [[-1.65, -0.25], [0.25, 1.65]],
+          attributionControl: false,
+          pitchWithRotate: false,
+          dragRotate: false
+        });
+
+        let tileErrorCount = 0;
+        let anyTileLoaded = false;
+
+        map.on("sourcedata", function (e) {
+          if (e && e.sourceId === "leonida-tiles" && e.tile && e.tile.state === "loaded") {
+            anyTileLoaded = true;
+            tileErrorCount = 0;
+          }
+        });
+
+        map.on("error", function (e) {
+          if (anyTileLoaded) return;
+          const err = e && e.error;
+          const msg = String((err && (err.name || err.message)) || "");
+          if (msg.indexOf("Abort") !== -1) return;
+          tileErrorCount++;
+          if (tileErrorCount > 12) {
+            notifyError("Tiles unreachable (check internet)");
+          }
+        });
+
+        map.on("load", async function () {
+          anyTileLoaded = true;
+          styleReady = true;
+          await registerBaseIcons();
+          syncAllSources();
+          notifyReady();
+          loadLeonidaOverlayData();
+        });
+
+        map.on("zoom", function () {
+          updateRegionLabelVisibility();
+          schedulePoiNameLabels();
+        });
+        map.on("moveend", schedulePoiNameLabels);
+        map.on("dragstart", function () {
+          if (followPlayer) {
+            followPlayer = false;
+            notifyFollowChanged(false);
+          }
+        });
+
+        map.on("click", function (ev) {
+          const hitLayers = [
+            "radar-layer",
+            "bookmarks-layer",
+            "robberies-layer",
+            "shops-layer",
+            "activities-layer",
+            "collectibles-layer",
+            "vehicles-layer",
+            "landmarks-layer"
+          ].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
+          const hits = hitLayers.length > 0 ? map.queryRenderedFeatures(ev.point, { layers: hitLayers }) : [];
+          if (hits && hits.length > 0) {
+            const props = hits[0].properties || {};
+            const gx = Number(props.gx);
+            const gy = Number(props.gy);
+            const gz = Number(props.gz || 20);
+            const bmIdx = (typeof props.bmIdx === "number") ? props.bmIdx : -1;
+            const ll = gameToLngLat(gx, gy);
+            placeTapMarker(ll);
+            notifyTap(gx, gy, gz, props.name || "", props.category || "", props.desc || "", bmIdx);
+            return;
+          }
+          const [gx, gy] = lngLatToGame(ev.lngLat.lng, ev.lngLat.lat);
+          placeTapMarker(ev.lngLat);
+          notifyTap(gx, gy, 20, "", "", "", -1);
+        });
+      }
+
+      window.vitchSetTheme = function (mode) {
+        const next = mode === "day" ? "day" : "night";
+        if (next === currentMode) return;
+        currentMode = next;
+        if (map) {
+          styleReady = false;
+          map.setStyle(buildStyle(currentMode));
+          map.once("style.load", async function () {
+            styleReady = true;
+            await registerBaseIcons();
+            // Re-register all icons used across loaded buckets
+            const iconReqs = new Map();
+            for (const b of ["shops", "robberies", "activities", "collectibles", "vehicles"]) {
+              for (const f of bucketFeatures[b]) {
+                const mapId = f.properties.icon;
+                if (mapId && !iconReqs.has(mapId)) {
+                  const raw = mapId.replace(/^ico_/, "").replace(/_[0-9a-fA-F]{6}$/, "");
+                  const colMatch = mapId.match(/_([0-9a-fA-F]{6})$/);
+                  iconReqs.set(mapId, [raw, colMatch ? ("#" + colMatch[1]) : null]);
+                }
+              }
+            }
+            await Promise.all(Array.from(iconReqs.values()).map(([raw, col]) => ensureIconRegistered(raw, col)));
+            syncAllSources();
+            updateRegionLabelVisibility();
+            schedulePoiNameLabels();
+            if (lastLiveArgs) {
+              window.vitchUpdateLive.apply(null, lastLiveArgs);
+            }
+          });
+        }
+      };
+
+      window.vitchSetLayers = function (labelsOn, shopsOn, robberiesOn, activitiesOn, collectiblesOn, vehiclesOn, landmarksOn) {
+        layers.labels = !!labelsOn;
+        layers.shops = !!shopsOn;
+        layers.robberies = !!robberiesOn;
+        layers.activities = !!activitiesOn;
+        layers.collectibles = !!collectiblesOn;
+        layers.vehicles = !!vehiclesOn;
+        layers.landmarks = !!landmarksOn;
+
+        updateRegionLabelVisibility();
+        if (map && styleReady) {
+          const mapPairs = [
+            ["shops-layer", layers.shops],
+            ["robberies-layer", layers.robberies],
+            ["activities-layer", layers.activities],
+            ["collectibles-layer", layers.collectibles],
+            ["vehicles-layer", layers.vehicles],
+            ["landmarks-layer", layers.landmarks]
+          ];
+          for (const [lid, on] of mapPairs) {
+            if (map.getLayer(lid)) {
+              map.setLayoutProperty(lid, "visibility", on ? "visible" : "none");
+            }
+          }
+        }
+        // Lazy-load optional Full Atlas buckets the first time user turns them on
+        if (layers.activities) loadBucketDatasets("activities");
+        if (layers.collectibles) loadBucketDatasets("collectibles");
+        if (layers.vehicles) loadBucketDatasets("vehicles");
+        schedulePoiNameLabels();
+      };
+
+      window.vitchSetLandmarks = function (list) {
+        if (!Array.isArray(list)) return;
+        landmarkFeatures = list.map(function (lm) {
+          return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: gameToLngLat(lm.x, lm.y) },
+            properties: {
+              name: lm.name || "Landmark",
+              category: "Landmark",
+              desc: "",
+              gx: lm.x,
+              gy: lm.y,
+              gz: typeof lm.z === "number" ? lm.z : 20,
+              bmIdx: -1
+            }
+          };
+        });
+        syncGeoJsonSource("landmarks", landmarkFeatures);
+      };
+
+      window.vitchSetBookmarks = function (list) {
+        if (!Array.isArray(list)) return;
+        bookmarkFeatures = list.map(function (bm) {
+          return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: gameToLngLat(bm.x, bm.y) },
+            properties: {
+              name: bm.name || "Bookmark",
+              category: "Saved Bookmark",
+              desc: "",
+              gx: bm.x,
+              gy: bm.y,
+              gz: typeof bm.z === "number" ? bm.z : 20,
+              bmIdx: typeof bm.idx === "number" ? bm.idx : -1
+            }
+          };
+        });
+        syncGeoJsonSource("bookmarks", bookmarkFeatures);
+        schedulePoiNameLabels();
+      };
+
+      window.vitchSetRadar = function (list) {
+        if (!Array.isArray(list)) return;
+        radarFeatures = list.map(function (ent) {
+          const isVeh = ent.kind === "veh";
+          return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: gameToLngLat(ent.x, ent.y) },
+            properties: {
+              kind: ent.kind || "ped",
+              handle: ent.handle || 0,
+              name: (isVeh ? "Nearby Vehicle #" : "Nearby Ped #") + (ent.handle || 0),
+              category: "Live Radar",
+              desc: "Live world entity detected near player",
+              gx: ent.x,
+              gy: ent.y,
+              gz: 20,
+              bmIdx: -1
+            }
+          };
+        });
+        syncGeoJsonSource("radar", radarFeatures);
+      };
+
+      window.vitchUpdateLive = function (px, py, heading, valid, hasWp, wpX, wpY) {
+        lastLiveArgs = [px, py, heading, valid, hasWp, wpX, wpY];
+        if (!map) return;
+        lastPlayer = { x: px, y: py, valid: !!valid };
+        if (valid) {
+          const ll = gameToLngLat(px, py);
+          if (!playerMarker) {
+            const wrap = document.createElement("div");
+            wrap.className = "player-marker";
+            const pulse = document.createElement("div");
+            pulse.className = "player-pulse";
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("width", "24");
+            svg.setAttribute("height", "24");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.innerHTML = '<path d="M12 2L19 20L12 16L5 20L12 2Z" fill="#FF4D8D" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>';
+            playerArrowEl = svg;
+            wrap.appendChild(pulse);
+            wrap.appendChild(svg);
+            playerMarker = new maplibregl.Marker({ element: wrap }).setLngLat(ll).addTo(map);
+          } else {
+            playerMarker.setLngLat(ll);
+          }
+          if (playerArrowEl) {
+            playerArrowEl.style.transform = "rotate(" + (-heading) + "deg)";
+          }
+          if (followPlayer) {
+            map.easeTo({ center: ll, duration: 240 });
+          }
+        }
+        if (hasWp) {
+          const wpLL = gameToLngLat(wpX, wpY);
+          if (!wpMarker) {
+            const el = document.createElement("div");
+            el.className = "wp-marker";
+            wpMarker = new maplibregl.Marker({ element: el }).setLngLat(wpLL).addTo(map);
+          } else {
+            wpMarker.setLngLat(wpLL);
+          }
+          if (styleReady) {
+            const src = map.getSource("route-line");
+            if (src && valid) {
+              src.setData({
+                type: "FeatureCollection",
+                features: [{
+                  type: "Feature",
+                  geometry: { type: "LineString", coordinates: [gameToLngLat(px, py), wpLL] }
+                }]
+              });
+            }
+          }
+        } else {
+          if (wpMarker) { wpMarker.remove(); wpMarker = null; }
+          if (styleReady) {
+            const src = map.getSource("route-line");
+            if (src) src.setData({ type: "FeatureCollection", features: [] });
+          }
+        }
+      };
+
+      window.vitchZoom = function (delta) {
+        if (!map) return;
+        map.easeTo({ zoom: Math.max(8.5, Math.min(17, map.getZoom() + delta)), duration: 220 });
+      };
+
+      window.vitchCenterPlayer = function (lockFollow) {
+        if (!map) return;
+        if (typeof lockFollow === "boolean") {
+          followPlayer = lockFollow;
+          notifyFollowChanged(followPlayer);
+        }
+        if (lastPlayer.valid) {
+          map.flyTo({ center: gameToLngLat(lastPlayer.x, lastPlayer.y), zoom: Math.max(map.getZoom(), 13.0), duration: 420 });
+        } else {
+          map.flyTo({ center: DEFAULT_CENTER, zoom: 11.4, duration: 420 });
+        }
+      };
+
+      window.vitchFlyTo = function (gx, gy, gz, name, category, desc, bmIdx) {
+        if (!map) return;
+        followPlayer = false;
+        notifyFollowChanged(false);
+        const ll = gameToLngLat(gx, gy);
+        placeTapMarker(ll);
+        map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 14.0), duration: 450 });
+        notifyTap(gx, gy, typeof gz === "number" ? gz : 20, name || "", category || "", desc || "", typeof bmIdx === "number" ? bmIdx : -1);
+      };
+
+      window.vitchSetCompleted = function (keys) {
+        completedSet = new Set(Array.isArray(keys) ? keys : []);
+        for (const b of ["shops", "robberies", "activities", "collectibles", "vehicles"]) {
+          for (const f of bucketFeatures[b]) {
+            const mk = f.properties.markKey || makeMarkKey(f.properties.name, f.properties.gx, f.properties.gy);
+            f.properties.markKey = mk;
+            f.properties.done = completedSet.has(mk) ? 1 : 0;
+          }
+        }
+        for (const f of landmarkFeatures) {
+          const mk = f.properties.markKey || makeMarkKey(f.properties.name, f.properties.gx, f.properties.gy);
+          f.properties.markKey = mk;
+          f.properties.done = completedSet.has(mk) ? 1 : 0;
+        }
+        syncAllSources();
+      };
+
+      window.vitchClearTap = function () {
+        if (tapMarker) { tapMarker.remove(); tapMarker = null; }
+      };
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "VItch Official Catalog",
+  "author": "yashaswahuh",
+  "homepage": "https://github.com/yashaswahuh/VItch",
+  "mods": [
+    {
+      "id": "vitch",
+      "name": "VItch",
+      "author": "yashaswahuh",
+      "version": "0.5.0",
+      "min_vicehook": "0.32.0",
+      "license": "MIT",
+      "summary": "Save-safe GTA VI story-mode trainer (.asi) with Android Companion, in-app updates, and crash diagnostics.",
+      "homepage": "https://github.com/yashaswahuh/VItch",
+      "repository": "https://github.com/yashaswahuh/VItch",
+      "icon": "https://raw.githubusercontent.com/yashaswahuh/VItch/main/assets/VItch_icon.png",
+      "download_url": "https://github.com/yashaswahuh/VItch/releases/latest/download/VItch.zip",
+      "tags": ["trainer", "menu", "vicehook", "companion", "save-safe"]
+    }
+  ]
+}

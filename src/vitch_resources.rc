@@ -1,0 +1,4 @@
+#pragma code_page(65001)
+
+101 RCDATA "../assets/VItch_header.png"
+102 RCDATA "../assets/VItch_icon.png"

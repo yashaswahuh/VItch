@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- VItch Companion connects over local LAN Wi-Fi or USB ADB loopback (127.0.0.1). -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
