@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/VItch_logo.png" alt="VItch" width="640">
+  <img src="assets/VItch_logo.png" alt="VItch" width="420">
 </p>
 
 <p align="center">
