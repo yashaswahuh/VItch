@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -785,7 +786,7 @@ fun GpsScreen(
                 ) {
                     if (snapshot.gps.bookmarks.isNotEmpty() && query.isBlank()) {
                         item { SectionLabel("SAVED BOOKMARKS (${snapshot.gps.bookmarks.size})") }
-                        items(snapshot.gps.bookmarks, key = { "bm_${it.idx}_${it.name}" }) { bm ->
+                        itemsIndexed(snapshot.gps.bookmarks, key = { index, bm -> "bm_${index}_${bm.idx}_${bm.name}" }) { _, bm ->
                             SurfaceCard(color = p.surfaceElevated, cornerRadius = 14.dp) {
                                 Row(
                                     modifier = Modifier
@@ -830,7 +831,7 @@ fun GpsScreen(
 
                     if (filteredPlaces.isNotEmpty()) {
                         item { SectionLabel(if (query.isBlank()) "SHOPS & ROBBERIES (${mapPlaces.size})" else "MATCHING PLACES (${filteredPlaces.size})") }
-                        items(filteredPlaces, key = { "poi_${it.name}_${it.x}_${it.y}" }) { pl ->
+                        itemsIndexed(filteredPlaces, key = { index, pl -> "poi_${index}_${pl.name}_${pl.x}_${pl.y}" }) { _, pl ->
                             SurfaceCard(
                                 color = p.surfaceElevated,
                                 cornerRadius = 14.dp,
@@ -880,7 +881,7 @@ fun GpsScreen(
 
                     item { SectionLabel("LANDMARKS (${filtered.size})") }
 
-                    items(filtered, key = { "lm_${it.idx}" }) { lm ->
+                    itemsIndexed(filtered, key = { index, lm -> "lm_${index}_${lm.idx}" }) { _, lm ->
                         SurfaceCard(color = p.surfaceElevated, cornerRadius = 14.dp) {
                             Row(
                                 modifier = Modifier
