@@ -1,0 +1,50 @@
+name: VirusTotal Release Scan
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to scan (defaults to latest)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release VItch.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --json tagName -q .tagName)
+          fi
+          gh release download "$TAG" -p "VItch.zip" -D /tmp/vt
+
+      - name: Upload to VirusTotal & update README
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          if [ -z "$VT_API_KEY" ]; then
+            echo "VT_API_KEY secret is not set; skipping upload."
+            exit 0
+          fi
+          SHA256=$(sha256sum /tmp/vt/VItch.zip | awk '{print $1}')
+          curl -fsSL -X POST "https://www.virustotal.com/api/v3/files" \
+            -H "x-apikey: $VT_API_KEY" \
+            -F "file=@/tmp/vt/VItch.zip" > /dev/null
+          sed -i -E "s|https://www\.virustotal\.com/gui/file/[a-f0-9]+(\?nocache=1)?|https://www.virustotal.com/gui/file/${SHA256}|g" README.md
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "chore: update VirusTotal scan link"
+            git push
+          fi

@@ -4,10 +4,16 @@
 
 <p align="center">
   GTA VI story-mode trainer (<code>.asi</code>) and Android companion app.<br>
-  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="https://www.virustotal.com/gui/file/6e7ade92eff77819f01ffcd7280b9d6ded6352e89318a6ed9e8496c986ba9683?nocache=1">VirusTotal</a> · <a href="LICENSE">MIT</a>
+  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/yashaswahuh/VItch/releases/latest">
+    <img src="https://img.shields.io/badge/Download-v0.5.1-2ea44f?style=for-the-badge&logo=github" alt="Download">
+  </a>
+  <a href="https://www.virustotal.com/gui/file/6e7ade92eff77819f01ffcd7280b9d6ded6352e89318a6ed9e8496c986ba9683">
+    <img src="https://img.shields.io/badge/VirusTotal-Scan-394EFF?style=for-the-badge&logo=virustotal" alt="VirusTotal">
+  </a>
   <a href="https://fluxer.gg/ATqgp30o">
     <img src="https://img.shields.io/badge/Fluxer-Join%20Server-FF3E72?style=for-the-badge" alt="Join Fluxer">
   </a>
