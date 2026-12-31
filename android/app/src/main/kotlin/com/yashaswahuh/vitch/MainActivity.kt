@@ -72,6 +72,7 @@ import com.yashaswahuh.vitch.ui.apps.VItchGuideScreen
 import com.yashaswahuh.vitch.ui.apps.WorldWorkspaceScreen
 import com.yashaswahuh.vitch.ui.components.DeckNavItem
 import com.yashaswahuh.vitch.ui.components.FloatingDeckNavBar
+import com.yashaswahuh.vitch.ui.components.UpdateAvailableDialog
 import com.yashaswahuh.vitch.ui.components.WhatsNewDialog
 import com.yashaswahuh.vitch.ui.connect.LockConnectScreen
 import com.yashaswahuh.vitch.ui.home.CommandDeckScreen
@@ -273,6 +274,23 @@ fun VItchApp(
                             onRetryResume = repo::tryResumeSavedSession,
                             onOpenHelp = { showHelp = true },
                             onClearError = repo::clearError,
+                            updateState = updateState,
+                            onCheckUpdates = {
+                                scope.launch {
+                                    updater.checkForUpdates(silent = false)?.let { msg ->
+                                        snackbar.currentSnackbarData?.dismiss()
+                                        snackbar.showSnackbar(msg, duration = SnackbarDuration.Short)
+                                    }
+                                }
+                            },
+                            onInstallUpdate = {
+                                scope.launch {
+                                    updater.downloadAndInstall()?.let { msg ->
+                                        snackbar.currentSnackbarData?.dismiss()
+                                        snackbar.showSnackbar(msg, duration = SnackbarDuration.Short)
+                                    }
+                                }
+                            },
                         )
                     }
                 } else if (showGuide) {
@@ -626,6 +644,20 @@ fun VItchApp(
                         showWhatsNew = false
                         vm.prefs.saveLastSeenVersion(BuildConfig.VERSION_NAME)
                     },
+                )
+            }
+            if (updateState.available && !updateState.dismissedBanner && !showWhatsNew) {
+                UpdateAvailableDialog(
+                    state = updateState,
+                    onInstall = {
+                        scope.launch {
+                            updater.downloadAndInstall()?.let { msg ->
+                                snackbar.currentSnackbarData?.dismiss()
+                                snackbar.showSnackbar(msg, duration = SnackbarDuration.Short)
+                            }
+                        }
+                    },
+                    onDismiss = { updater.dismissBanner() },
                 )
             }
         }

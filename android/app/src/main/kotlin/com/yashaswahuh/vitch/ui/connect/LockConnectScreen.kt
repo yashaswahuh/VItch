@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.yashaswahuh.vitch.BuildConfig
 import com.yashaswahuh.vitch.R
 import com.yashaswahuh.vitch.data.ConnectionUiState
+import com.yashaswahuh.vitch.data.AppUpdateState
 import com.yashaswahuh.vitch.data.VItchRepository
 import com.yashaswahuh.vitch.ui.components.GlassCard
 import com.yashaswahuh.vitch.ui.components.PillToggle
@@ -93,6 +94,9 @@ fun LockConnectScreen(
     onRetryResume: () -> Unit,
     onOpenHelp: () -> Unit,
     onClearError: () -> Unit,
+    updateState: AppUpdateState = AppUpdateState(),
+    onCheckUpdates: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
 ) {
     val p = LocalVItchPalette.current
     @Suppress("DEPRECATION")
@@ -162,13 +166,38 @@ fun LockConnectScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Top bar: Version badge + Help
+            // Top bar: Version badge + Update check + Help
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusChip("v${BuildConfig.VERSION_NAME}", p.accent)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StatusChip("v${BuildConfig.VERSION_NAME}", p.accent)
+                    Surface(
+                        onClick = if (updateState.available) onInstallUpdate else onCheckUpdates,
+                        enabled = !updateState.checking && !updateState.downloading,
+                        shape = CircleShape,
+                        color = if (updateState.available) p.accent.copy(alpha = 0.16f) else p.surface,
+                        border = BorderStroke(1.dp, if (updateState.available) p.accent else p.hairline),
+                    ) {
+                        Text(
+                            text = when {
+                                updateState.downloading -> "Downloading ${(updateState.downloadProgress * 100).toInt()}%"
+                                updateState.checking -> "Checking..."
+                                updateState.available -> "Update ${updateState.latestVersion}"
+                                else -> "Check Updates"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (updateState.available) p.accent else p.textSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
                 Surface(
                     onClick = onOpenHelp,
                     shape = CircleShape,
