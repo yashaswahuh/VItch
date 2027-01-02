@@ -17,8 +17,8 @@
   <a href="https://www.virustotal.com/gui/file/3ec7a40d35a6f72079bb8873dd3d0323a61531ea2c96a5ad24a7441ab4fea8af">
     <img src="https://img.shields.io/badge/VirusTotal-Scan-394EFF?style=for-the-badge&logo=virustotal" alt="VirusTotal">
   </a>
-  <a href="https://fluxer.gg/ATqgp30o">
-    <img src="https://img.shields.io/badge/Fluxer-Join%20Server-FF3E72?style=for-the-badge" alt="Join Fluxer">
+  <a href="https://discord.gg/JT6SBQujfD">
+    <img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join Discord">
   </a>
 </p>
 
