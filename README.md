@@ -4,7 +4,7 @@
 
 <p align="center">
   GTA VI story-mode trainer (<code>.asi</code>) and Android companion app.<br>
-  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.36.0) · <a href="LICENSE">MIT</a>
+  Version <code>0.5.1</code> · <a href="https://github.com/0x000NULL/vicehook">ViceHook SDK</a> (v0.32.0+, bundles v0.40.1) · <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 **VItch** is a C++20 story-mode trainer for GTA VI (`VItch.asi`) with an optional Android app (`vitch-0.5.1.apk`) for controlling the mod over Wi-Fi or USB.
 
-- **Build compatibility:** Built to work on any GTA VI build/launcher that supports ViceHook mods. So far it has only been tested on **Tequila**, though it should work fine on other mod-capable builds too.
+- **Build compatibility:** Built to work on any GTA VI build/launcher that supports ViceHook mods (v0.32.0+). Bundled ViceHook v0.40.1 adds CNF 2.0 (back up saves manually; `F10`/`F11` reserved by CNF) and EngineHook support, while optional v0.37+ features degrade gracefully on older ViceHook versions.
 - **Save-safe:** Never writes to game files. Model swaps and unsafe states automatically hold game saves (`holdGameSaves` / `holdPauseSave`) until you restore.
 - **Low overhead:** Runs on the script fiber using cached ViceHook layers (`layerDraw`) with zero DX12 Present hooks, zero detours, and zero blur passes. Idle features skip native calls completely.
 - **WASD stays free:** You can walk and drive normally while the menu is open; only navigation keys are blocked from the game.
@@ -91,7 +91,7 @@
 
 ```text
 VItch.zip
-├── ViceHook.dll                  # Official ViceHook v0.36.0 loader
+├── ViceHook.dll                  # Official ViceHook v0.40.1 loader
 ├── VItch.asi                     # VItch trainer (x64 C++20)
 ├── VItch.manifest.ini            # Plugin version & ViceHook exports list
 ├── vicerpf_mods.dll              # ViceRPF mod loader DLL
@@ -207,3 +207,5 @@ cd android
 - **[gtadb.org](https://map.gtadb.org)** (CC BY 4.0) — Leonida landmark coordinates.
 
 Licensed under **[MIT](LICENSE)** — free to use and modify with credit (`Copyright (c) 2026 yashaswahuh`).
+
+gta6repo-claim-aa8c146cf94769
