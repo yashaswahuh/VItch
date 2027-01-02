@@ -207,5 +207,3 @@ cd android
 - **[gtadb.org](https://map.gtadb.org)** (CC BY 4.0) — Leonida landmark coordinates.
 
 Licensed under **[MIT](LICENSE)** — free to use and modify with credit (`Copyright (c) 2026 yashaswahuh`).
-
-gta6repo-claim-aa8c146cf94769
